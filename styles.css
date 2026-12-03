@@ -593,3 +593,26 @@ img { display: block; max-width: none; }
 .fo-line i { border-radius: 0 100px 100px 0; }
 .modal.ol-docked .fo { opacity: 1; visibility: visible; transform: translateY(-50%); transition: opacity .2s ease-out, transform .25s ease-out; }
 .modal.ol-docked .fo-line { opacity: 1; }
+
+/* ===== MASHUP: Julia's 3x info box replaces the Fill outlook card (Dec 3) =====
+   One text size, icon on the left, Restore on the right. Grey when everyone is kept,
+   Amine's yellow once creators are removed, deeper amber under the 3x minimum. */
+.outlook { margin: -16px 0 -16px; }
+.gb {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 14px 16px;
+  background: #f2f2f4; border: 0.5px solid #e6e6ea; border-radius: 14px;
+  transition: background .25s, border-color .25s;
+}
+.gb-ico { flex: none; display: grid; place-items: center; width: 20px; height: 20px; color: #7a5cfa; transition: color .25s; }
+.gb-text { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; color: #555; }
+.gb-text b { font-weight: 600; color: #1c1c1c; }
+.gb .ol-restore { font-size: 14px; }
+.gb[data-kind="warn"]  { background: #fffaeb; border-color: #f7e2a6; }
+.gb[data-kind="warn"] .gb-ico { color: #d98a0b; }
+.gb[data-kind="warn"] .gb-text { color: #6b5a2e; }
+.gb[data-kind="under"] { background: #fff4e8; border-color: #f6c896; }
+.gb[data-kind="under"] .gb-ico { color: #c2610c; }
+.gb[data-kind="under"] .gb-text { color: #7a4310; }
+.gb[data-kind="under"] .gb-text b { color: #5c2f05; }
+/* Footer: "N under the minimum" title reads in the amber ink */
+.modal[data-ol-strong="1"] .fo .ol-title { color: #b45309; }

@@ -267,8 +267,12 @@ const groupHtml = g => {
 const modal = $('modal-v1');
 // Pushes brands to keep every creator without ever showing a minimum. All of this math stays internal:
 // no threshold, no "at least X", no acceptance rate on screen.
-const SPOTS = 25;
-const ACCEPT_RATE = SPOTS / 66;   // per-campaign estimate; the prototype assumes ~38%
+// MASHUP (Julia, Dec 3): Julia's grey 3x info box + Amine's footer status, Restore and yellow tone.
+// The minimum IS shown here: approve at least 3x the spots (about 1 in 3 creators says yes).
+const SPOTS = +(new URLSearchParams(location.search).get('spots')) || 22;
+const PER_SPOT = 3;
+const GOAL = SPOTS * PER_SPOT;
+const ACCEPT_RATE = 1 / PER_SPOT;
 
 // Icons are from Remix Icon (remixicon.com): hourglass-fill, error-warning-fill, search-line.
 // They're placeholders in the icon tile for states that don't have their own art yet
@@ -287,7 +291,7 @@ function outlookState(pool, kept, spots = SPOTS, rate = ACCEPT_RATE) {
   const removed = pool - kept;
   const shortfall = pool * rate < spots;   // we found too few, even if they keep everyone
   const state = shortfall ? (removed === 0 ? 'sourcing-best' : 'sourcing-reduced')
-    : removed === 0 ? 'best' : expected >= spots ? 'slower' : 'at-risk';
+    : removed === 0 ? 'best' : kept >= GOAL ? 'slower' : 'under';
   return {
     state, pool, kept, spots, removed,
     filled: Math.floor(expected),
@@ -305,9 +309,12 @@ const OUTLOOK = {
     short: 'Quickest momentum and best buffer against declines' }),
   // Some creators removed, still enough to fill (Figma 16267:78269)
   slower: () => ({ tone: 'warn', icon: 'hourglass', img: 'assets/outlook-hourglass.png',
-    title: 'At risk of leaving spots unfilled',
+    title: 'Fewer backups if someone says no',
     body: 'Removing creators means fewer early yeses and fewer backups if someone drops out.',
     short: 'Fewer early yeses and fewer backups' }),
+  under: o => ({ tone: 'warn', icon: 'alert', strong: true,
+    title: `${plural(GOAL - o.kept, 'creator', 'creators')} under the minimum`,
+    short: `Approve at least ${GOAL} to fill your ${o.spots} spots` }),
   'at-risk': () => ({ tone: 'danger', icon: 'alert', img: 'assets/outlook-alert.png',
     title: 'Some spots may stay empty',
     body: 'Not every creator says yes, and some drop out after accepting. Removing more now can leave spots unfilled.',
@@ -328,19 +335,29 @@ const WHY = 'Not every creator says yes, and some drop out after accepting.';
 const restoreBtn = `<button class="ol-restore" data-ol="restore"><span></span></button>`;
 const outlookEl = document.querySelector('.outlook');
 outlookEl.innerHTML = `
-  <div class="olc">
-    <div class="olc-head">
-      <span class="ol-tile" data-ol="icon"></span>
-      <div class="olc-text">
-        <p class="olc-title"><span class="ol-title" data-ol="title"></span><button class="ol-info" aria-label="${WHY}" data-tip="${WHY}"><img src="assets/info-20.svg" alt="" width="20" height="20"></button></p>
-        <p class="ol-body" data-ol="body"></p>
-      </div>
-    </div>
-    <div class="olc-track">
-      <span class="ol-bar"><i data-ol="bar"></i></span>
-      <div class="olc-cap"><p class="ol-kept" data-ol="kept"></p>${restoreBtn}</div>
-    </div>
+  <div class="gb">
+    <span class="gb-ico" data-gb="icon"></span>
+    <p class="gb-text" data-gb="text"></p>
+    ${restoreBtn}
   </div>`;
+const GB_ICONS = {
+  info: '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="9.25" y="8.5" width="1.5" height="5.5" rx=".75" fill="currentColor"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>',
+  warn: '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M8.7 3.2a1.5 1.5 0 0 1 2.6 0l6.3 11.1A1.5 1.5 0 0 1 16.3 16.5H3.7a1.5 1.5 0 0 1-1.3-2.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><rect x="9.25" y="7.25" width="1.5" height="4.75" rx=".75" fill="currentColor"/><circle cx="10" cy="14" r="1" fill="currentColor"/></svg>',
+};
+function renderBox(o) {
+  const box = outlookEl.querySelector('.gb');
+  const kind = o.state === 'best' || o.state === 'sourcing-best' ? 'calm' : o.state === 'under' || o.state === 'sourcing-reduced' ? 'under' : 'warn';
+  box.dataset.kind = kind;
+  box.querySelector('[data-gb="icon"]').innerHTML = GB_ICONS[kind === 'calm' ? 'info' : 'warn'];
+  const goal = `Approve at least <b>${GOAL} creators</b> to fill your ${o.spots} spots.`;
+  let text;
+  if (o.state === 'sourcing-best') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Approve them all and we'll keep finding more.`;
+  else if (o.state === 'sourcing-reduced') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Every one you keep counts.`;
+  else if (kind === 'calm') text = `${goal} The more you approve, the faster they fill.`;
+  else if (kind === 'warn') text = `${goal} Keep extras as backups.`;
+  else text = `You're <b>${GOAL - o.kept} under the minimum.</b> ${goal}`;
+  box.querySelector('[data-gb="text"]').innerHTML = text;
+}
 // Footer status: takes over once the card has scrolled out of view
 const footStatus = document.querySelector('.fo');
 footStatus.innerHTML = `<span class="fo-ico" data-ol="icon"></span><div class="fo-text"><p class="ol-title" data-ol="title"></p><p class="fo-sub"><span data-ol="short"></span>${restoreBtn}</p></div>`;
@@ -348,7 +365,9 @@ footStatus.innerHTML = `<span class="fo-ico" data-ol="icon"></span><div class="f
 function renderOutlook(o) {
   const c = OUTLOOK[o.state](o);
   const fields = { title: c.title, body: c.body, short: c.short };
+  renderBox(o);
   modal.dataset.olTone = c.tone;
+  modal.dataset.olStrong = c.strong ? '1' : '';
   modal.dataset.olState = o.state;
   modal.querySelectorAll('[data-ol]').forEach(el => {
     const k = el.dataset.ol;
