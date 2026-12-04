@@ -616,3 +616,16 @@ img { display: block; max-width: none; }
 .gb[data-kind="under"] .gb-text b { color: #5c2f05; }
 /* Footer: "N under the minimum" title reads in the amber ink */
 .modal[data-ol-strong="1"] .fo .ol-title { color: #b45309; }
+
+/* MASHUP: inline feedback on the Not a fit row */
+.v1 .r-text { gap: 16px; }
+.v1 .r-chip { margin-right: 0; }
+.r-fb { display: flex; align-items: center; gap: 6px; height: 32px; width: 340px; padding: 0 4px 0 12px;
+  background: #fff; border: 0.5px solid #dedede; border-radius: 100px; transition: border-color .15s, box-shadow .15s; }
+.r-fb:focus-within { border-color: #7a5cfa; box-shadow: 0 0 0 3px rgba(122,92,250,0.12); }
+.r-fb-in { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 13px; color: #1c1c1c; }
+.r-fb-in::placeholder { color: #aaa; }
+.r-fb-send { height: 24px; padding: 0 12px; border-radius: 100px; background: #7a5cfa; color: #fff; font-size: 12px; font-weight: 500;
+  opacity: 0; pointer-events: none; transition: opacity .15s; }
+.r-fb:has(.r-fb-in:not(:placeholder-shown)) .r-fb-send { opacity: 1; pointer-events: auto; }
+.r-done { font-size: 12px; color: #0c9a49; }

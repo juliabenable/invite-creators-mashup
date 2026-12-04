@@ -68,7 +68,9 @@ const cardHtml = c => `
 const rowHtml = c => `
   <div class="r-who">
     <div class="r-av"><span><img src="assets/${c.avatar}.jpg" alt=""></span></div>
-    <p class="r-text"><span class="r-name">${c.name}</span><span class="r-tag">Not a Fit</span><span class="r-chip">Not a Fit</span></p>
+    <p class="r-text"><span class="r-name">${c.name}</span><span class="r-tag">Not a Fit</span><span class="r-chip">Not a Fit</span>${
+      c.feedback ? `<span class="r-done">✓ Thanks, feedback sent</span>`
+      : `<form class="r-fb" autocomplete="off"><input class="r-fb-in" name="why" maxlength="200" placeholder="Why not a fit? (optional)" aria-label="Why isn't ${c.name} a fit?"><button class="r-fb-send" type="submit">Send</button></form>`}</p>
   </div>
   <button class="r-undo" data-act="undo">Undo</button>`;
 
@@ -495,6 +497,7 @@ document.addEventListener('click', e => { if (e.target.closest('.m-done .done-bt
 $('viewList').addEventListener('click', () => setOpen(true));
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (e.target.closest && e.target.closest('.r-fb')) { e.target.blur(); return; }   // Esc in inline feedback just leaves the field
   if (fitOpen()) closeFit();
   else if (summaryOpen()) closeSummary();
   else setOpen(false);
@@ -803,3 +806,19 @@ document.querySelectorAll('.ver-sub-opt').forEach(b => b.addEventListener('click
 setNotFitMode('inline');   // MASHUP: always inline, no "Tell us why" popup
 
 setOpen(true);
+
+// MASHUP: inline Not a fit feedback, typed right on the collapsed row (no popup)
+document.addEventListener('submit', e => {
+  const form = e.target.closest('.r-fb');
+  if (!form) return;
+  e.preventDefault();
+  const text = form.why.value.trim();
+  if (!text) return;
+  const id = form.closest('.nc').dataset.id;
+  api.notFitFeedback(id, text);
+  document.querySelectorAll(`.nc[data-id="${id}"] .r-fb`).forEach(f => {
+    const done = document.createElement('span');
+    done.className = 'r-done'; done.textContent = '✓ Thanks, feedback sent';
+    f.replaceWith(done);
+  });
+});
