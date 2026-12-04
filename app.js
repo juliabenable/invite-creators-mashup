@@ -321,13 +321,13 @@ const OUTLOOK = {
     body: 'Not every creator says yes, and some drop out after accepting. Removing more now can leave spots unfilled.',
     short: 'Not every creator says yes, and some drop out' }),
   'sourcing-best': o => ({ tone: 'brand', icon: 'search',
-    title: 'Best start with this group',
+    title: "We're still finding creators",
     body: `This group should fill about ${o.filled} of ${o.spots} spots. We'll keep finding creators and add them here.`,
-    short: "We'll keep finding creators and add them here" }),
+    short: `Approve all ${o.pool} and we'll add more` }),
   'sourcing-reduced': o => ({ tone: 'warn', icon: 'search',
-    title: `About ${o.filled} of ${o.spots} spots for now`,
+    title: "We're still finding creators",
     body: "We're still finding creators. Every one you keep counts toward the rest.",
-    short: 'Every creator you keep counts toward the rest' }),
+    short: 'Keep as many as you can' }),
 };
 
 // Card layout follows Figma 16267:78252: icon tile, title + info, body; then the bar and the kept count,
@@ -353,7 +353,7 @@ function renderBox(o) {
   const goal = `Approve at least <b>${GOAL} creators</b> to fill your ${o.spots} spots.`;
   let text;
   if (o.state === 'sourcing-best') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Approve them all and we'll keep finding more.`;
-  else if (o.state === 'sourcing-reduced') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Every one you keep counts.`;
+  else if (o.state === 'sourcing-reduced') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Keep as many as you can while we find more.`;
   else if (kind === 'calm') text = `${goal} The more you approve, the faster they fill.`;
   else if (kind === 'warn') text = `${goal} Keep extras as backups.`;
   else text = `You're <b>${GOAL - o.kept} under the minimum.</b> ${goal}`;
