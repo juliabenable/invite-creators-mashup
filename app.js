@@ -314,8 +314,8 @@ const OUTLOOK = {
     title: "You're set to fill your spots",
     short: 'The more you approve, the faster they fill' }),
   under: o => ({ tone: 'warn', icon: 'alert', strong: true,
-    title: `${plural(GOAL - o.kept, 'creator', 'creators')} under the minimum`,
-    short: `Approve at least ${GOAL} to fill your ${o.spots} spots` }),
+    title: `Approve ${plural(GOAL - o.kept, 'more creator', 'more creators')}`,
+    short: `You need at least ${GOAL} to fill your ${o.spots} spots` }),
   'at-risk': () => ({ tone: 'danger', icon: 'alert', img: 'assets/outlook-alert.png',
     title: 'Some spots may stay empty',
     body: 'Not every creator says yes, and some drop out after accepting. Removing more now can leave spots unfilled.',
@@ -356,7 +356,7 @@ function renderBox(o) {
   else if (o.state === 'sourcing-reduced') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Keep as many as you can while we find more.`;
   else if (kind === 'calm') text = o.removed ? goal : `${goal} The more you approve, the faster they fill.`;   // shorter once Restore shows
   else if (kind === 'warn') text = `${goal} Keep extras as backups.`;
-  else text = `You're <b>${GOAL - o.kept} under the minimum.</b> ${goal}`;
+  else text = `Approve <b>${plural(GOAL - o.kept, 'more creator', 'more creators')}</b> to fill your ${o.spots} spots. You need at least ${GOAL}.`;
   box.querySelector('[data-gb="text"]').innerHTML = text;
 }
 // Footer status: takes over once the card has scrolled out of view
