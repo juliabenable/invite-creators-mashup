@@ -270,10 +270,15 @@ const modal = $('modal-v1');
 // no threshold, no "at least X", no acceptance rate on screen.
 // MASHUP (Julia, Dec 3): Julia's grey 3x info box + Amine's footer status, Restore and yellow tone.
 // The minimum IS shown here: approve at least 3x the spots (about 1 in 3 creators says yes).
-const SPOTS = +(new URLSearchParams(location.search).get('spots')) || 25;
-const PER_SPOT = 3;
-const GOAL = SPOTS * PER_SPOT;
-const ACCEPT_RATE = 1 / PER_SPOT;
+// Dec 4 standup with Katie: multiplier per brand (admin, default 3, e.g. 2.5 or 4), first-campaign banner,
+// required feedback on Not a fit in the first campaign only, softer copy when we found fewer than 3x, copy versions.
+const Q = new URLSearchParams(location.search);
+const SPOTS = +Q.get('spots') || 25;
+const PER_SPOT = +Q.get('x') || 3;              // admin multiplier per brand
+const GOAL = Math.ceil(SPOTS * PER_SPOT);
+const ACCEPT_RATE = 1 / 3;                      // market stat used in copy: about 1 in 3 creators says yes
+const FIRST = Q.get('first') === '1';           // brand's first campaign
+const COPY = Q.get('copy') || 'a';              // a | b | c: copy versions for the goal box
 
 // Icons are from Remix Icon (remixicon.com): hourglass-fill, error-warning-fill, search-line.
 // They're placeholders in the icon tile for states that don't have their own art yet
@@ -290,7 +295,7 @@ const icon = (name, size) => `<svg viewBox="0 0 24 24" width="${size}" height="$
 function outlookState(pool, kept, spots = SPOTS, rate = ACCEPT_RATE) {
   const expected = kept * rate;
   const removed = pool - kept;
-  const shortfall = pool * rate < spots;   // we found too few, even if they keep everyone
+  const shortfall = pool < GOAL;   // we found fewer than the multiplier asks for: no minimum, just "as many as you can"
   const state = shortfall ? (removed === 0 ? 'sourcing-best' : 'sourcing-reduced')
     : removed === 0 ? 'best' : kept >= GOAL ? 'slower' : 'under';
   return {
@@ -320,14 +325,12 @@ const OUTLOOK = {
     title: 'Some spots may stay empty',
     body: 'Not every creator says yes, and some drop out after accepting. Removing more now can leave spots unfilled.',
     short: 'Not every creator says yes, and some drop out' }),
-  'sourcing-best': o => ({ tone: 'brand', icon: 'search',
-    title: "We're still finding creators",
-    body: `This group should fill about ${o.filled} of ${o.spots} spots. We'll keep finding creators and add them here.`,
-    short: `Approve all ${o.pool} and we'll add more` }),
-  'sourcing-reduced': o => ({ tone: 'warn', icon: 'search',
-    title: "We're still finding creators",
-    body: "We're still finding creators. Every one you keep counts toward the rest.",
-    short: 'Keep as many as you can' }),
+  'sourcing-best': o => ({ tone: 'good', icon: 'bolt', img: 'assets/outlook-bolt.png', glow: true,
+    title: 'Approve as many as you can',
+    short: 'About 1 in 3 creators says yes' }),
+  'sourcing-reduced': o => ({ tone: 'good', icon: 'bolt', img: 'assets/outlook-bolt.png', glow: true,
+    title: 'Approve as many as you can',
+    short: 'About 1 in 3 creators says yes' }),
 };
 
 // Card layout follows Figma 16267:78252: icon tile, title + info, body; then the bar and the kept count,
@@ -347,15 +350,16 @@ const GB_ICONS = {
 };
 function renderBox(o) {
   const box = outlookEl.querySelector('.gb');
-  const kind = o.state === 'best' || o.state === 'slower' || o.state === 'sourcing-best' ? 'calm' : o.state === 'under' || o.state === 'sourcing-reduced' ? 'under' : 'warn';
+  const kind = o.state === 'under' ? 'under' : 'calm';   // removing is fine at or above the goal, and never forced on a small pool
   box.dataset.kind = kind;
   box.querySelector('[data-gb="icon"]').innerHTML = GB_ICONS[kind === 'calm' ? 'info' : 'warn'];
   const goal = `Approve at least <b>${GOAL} creators</b> to fill your ${o.spots} spots.`;
+  const tail = { a: ' The more you approve, the faster they fill.',
+                 b: ' Typically about 1 in 3 creators says yes.',
+                 c: ' Extra yeses roll over to your next campaign, so less work later.' }[COPY] || '';
   let text;
-  if (o.state === 'sourcing-best') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Approve them all and we'll keep finding more.`;
-  else if (o.state === 'sourcing-reduced') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Keep as many as you can while we find more.`;
-  else if (kind === 'calm') text = o.removed ? goal : `${goal} The more you approve, the faster they fill.`;   // shorter once Restore shows
-  else if (kind === 'warn') text = `${goal} Keep extras as backups.`;
+  if (o.state.startsWith('sourcing')) text = `Approve as many as you can to fill your ${o.spots} spots. Typically about 1 in 3 creators says yes.`;
+  else if (kind === 'calm') text = o.removed ? goal : goal + tail;   // shorter once Restore shows
   else text = `Approve <b>${plural(GOAL - o.kept, 'more creator', 'more creators')}</b> to fill your ${o.spots} spots. You need at least ${GOAL}.`;
   box.querySelector('[data-gb="text"]').innerHTML = text;
 }
@@ -443,7 +447,8 @@ document.querySelectorAll('.groups').forEach(list => list.addEventListener('clic
     });
   } else if (act === 'notfit') {
     // V1 can skip the popup: the card collapses right away and "Tell us why?" asks later
-    setNotFit(id, true);   // MASHUP: no feedback popup, the card collapses right away (as before)
+    if (FIRST) openFit(id);   // first campaign: a reason is required (Katie: "a good friction spot")
+    else setNotFit(id, true);   // later campaigns: card collapses right away, feedback optional on the row
   } else if (act === 'why') {
     openFit(id, true);   // already Not a fit: the popup only collects the reason
   } else {
@@ -730,6 +735,7 @@ function closeFit(sent) {
   clearTimeout(fitCloseT);
   fitCloseT = setTimeout(() => { fit.hidden = true; }, 260);
   if (sent) api.notFitFeedback(id, fitInput.value.trim());
+  if (FIRST && !sent) return;   // first campaign: no reason, no Not a fit (Cancel keeps the creator)
   if (!fitReasonOnly) setTimeout(() => setNotFit(id, true), 260);   // collapse the card once the popup is gone
   else if (sent) document.querySelectorAll(`.nc.row[data-id="${id}"] .r-why`)
     .forEach(b => { b.outerHTML = '<span class="r-sent">Feedback sent</span>'; });
@@ -801,8 +807,22 @@ setProto('pool', String(api.groups().reduce((n, g) => n + g.creators.length, 0))
 
 document.querySelectorAll('.ver-sub-opt').forEach(b => b.addEventListener('click', () => {
   const group = b.closest('.ver-sub-seg').dataset.group;
+  if (['first', 'x', 'copy'].includes(group)) return setParam(group, b.dataset.val);
   ({ pool: setPool, notfit: setNotFitMode })[group](b.dataset.val);
 }));
+function setParam(k, v) {
+  const url = new URL(location.href);
+  const dflt = { first: '0', x: '3', copy: 'a' }[k];
+  if (v === dflt) url.searchParams.delete(k); else url.searchParams.set(k, v);
+  location.href = url.toString();
+}
+const markSeg = (group, val) => {
+  const seg = document.querySelector(`.ver-sub-seg[data-group="${group}"]`); if (!seg) return;
+  const opts = [...seg.querySelectorAll('.ver-sub-opt')];
+  seg.style.setProperty('--i', Math.max(0, opts.findIndex(b => b.dataset.val === val)));
+  opts.forEach(b => b.setAttribute('aria-checked', b.dataset.val === val));
+};
+markSeg('first', FIRST ? '1' : '0'); markSeg('x', String(PER_SPOT)); markSeg('copy', COPY);
 setNotFitMode('inline');   // MASHUP: always inline, no "Tell us why" popup
 
 setOpen(true);
@@ -822,3 +842,15 @@ document.addEventListener('submit', e => {
     f.replaceWith(done);
   });
 });
+
+// First campaign only: banner over the goal box, and the Not a fit popup asks for a required reason
+if (FIRST) {
+  const fc = document.createElement('div');
+  fc.className = 'fc-banner';
+  fc.innerHTML = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 2.5l1.8 4.6 4.7 1.9-4.7 1.9L10 15.5l-1.8-4.6L3.5 9l4.7-1.9z" fill="currentColor"/></svg>
+    <p><b>Your first campaign.</b> Approve as many as you can, and tell us why when someone isn't a fit.</p>`;
+  outlookEl.before(fc);
+  fitDlg.querySelector('.fit-title').textContent = "Why isn't this creator a fit?";
+  fitDlg.querySelector('.fit-sub').textContent = "Required for your first campaign. It's how we learn which creators you like.";
+  fitSend.textContent = 'Mark as not a fit';
+}
