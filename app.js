@@ -278,7 +278,8 @@ const PER_SPOT = +Q.get('x') || 3;              // admin multiplier per brand
 const GOAL = Math.ceil(SPOTS * PER_SPOT);
 const ACCEPT_RATE = 1 / 3;                      // market stat used in copy: about 1 in 3 creators says yes
 const FIRST = Q.get('first') === '1';           // brand's first campaign
-const COPY = Q.get('copy') || 'a';              // a | b | c: copy versions for the goal box
+const PCT = Math.round(100 / PER_SPOT);          // accept rate implied by the multiplier: 3x -> 33%, 2.5x -> 40%, 4x -> 25%
+const COPY = Q.get('copy') || 'a';              // a | b | c | d: copy versions for the goal box
 
 // Icons are from Remix Icon (remixicon.com): hourglass-fill, error-warning-fill, search-line.
 // They're placeholders in the icon tile for states that don't have their own art yet
@@ -356,9 +357,10 @@ function renderBox(o) {
   const goal = `Approve at least <b>${GOAL} creators</b> to fill your ${o.spots} spots.`;
   const tail = { a: ' The more you approve, the faster they fill.',
                  b: ' Typically about 1 in 3 creators says yes.',
-                 c: ' Extra yeses roll over to your next campaign, so less work later.' }[COPY] || '';
+                 c: ' Extra yeses roll over to your next campaign, so less work later.',
+                 d: ` Typically only ${PCT}% of creators accept.` }[COPY] || '';
   let text;
-  if (o.state.startsWith('sourcing')) text = `Approve as many as you can to fill your ${o.spots} spots. Typically about 1 in 3 creators says yes.`;
+  if (o.state.startsWith('sourcing')) text = `Approve as many as you can to fill your ${o.spots} spots. ` + (COPY === 'd' ? `Typically only ${PCT}% of creators accept.` : 'Typically about 1 in 3 creators says yes.');
   else if (kind === 'calm') text = o.removed ? goal : goal + tail;   // shorter once Restore shows
   else text = `Approve <b>${plural(GOAL - o.kept, 'more creator', 'more creators')}</b> to fill your ${o.spots} spots. You need at least ${GOAL}.`;
   box.querySelector('[data-gb="text"]').innerHTML = text;
