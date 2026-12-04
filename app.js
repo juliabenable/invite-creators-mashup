@@ -309,10 +309,10 @@ const OUTLOOK = {
     body: 'Full pool approved — gives your campaign the quickest momentum and best buffer against declines',
     short: 'Quickest momentum and best buffer against declines' }),
   // Some creators removed, still enough to fill (Figma 16267:78269)
-  slower: () => ({ tone: 'warn', icon: 'hourglass', img: 'assets/outlook-hourglass.png',
-    title: 'Still enough to fill your spots',
-    body: 'Removing creators means fewer early yeses and fewer backups if someone drops out.',
-    short: 'Fewer backups if some creators say no' }),
+  // MASHUP (Julia: "happy with things being free as long as we have 3x"): removing is fine at or above 3x, no warning
+  slower: () => ({ tone: 'good', icon: 'bolt', img: 'assets/outlook-bolt.png', glow: true,
+    title: "You're set to fill your spots",
+    short: 'The more you approve, the faster they fill' }),
   under: o => ({ tone: 'warn', icon: 'alert', strong: true,
     title: `${plural(GOAL - o.kept, 'creator', 'creators')} under the minimum`,
     short: `Approve at least ${GOAL} to fill your ${o.spots} spots` }),
@@ -347,14 +347,14 @@ const GB_ICONS = {
 };
 function renderBox(o) {
   const box = outlookEl.querySelector('.gb');
-  const kind = o.state === 'best' || o.state === 'sourcing-best' ? 'calm' : o.state === 'under' || o.state === 'sourcing-reduced' ? 'under' : 'warn';
+  const kind = o.state === 'best' || o.state === 'slower' || o.state === 'sourcing-best' ? 'calm' : o.state === 'under' || o.state === 'sourcing-reduced' ? 'under' : 'warn';
   box.dataset.kind = kind;
   box.querySelector('[data-gb="icon"]').innerHTML = GB_ICONS[kind === 'calm' ? 'info' : 'warn'];
   const goal = `Approve at least <b>${GOAL} creators</b> to fill your ${o.spots} spots.`;
   let text;
   if (o.state === 'sourcing-best') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Approve them all and we'll keep finding more.`;
   else if (o.state === 'sourcing-reduced') text = `We found <b>${o.pool} creators</b> so far for your ${o.spots} spots. Keep as many as you can while we find more.`;
-  else if (kind === 'calm') text = `${goal} The more you approve, the faster they fill.`;
+  else if (kind === 'calm') text = o.removed ? goal : `${goal} The more you approve, the faster they fill.`;   // shorter once Restore shows
   else if (kind === 'warn') text = `${goal} Keep extras as backups.`;
   else text = `You're <b>${GOAL - o.kept} under the minimum.</b> ${goal}`;
   box.querySelector('[data-gb="text"]').innerHTML = text;
