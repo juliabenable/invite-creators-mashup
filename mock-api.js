@@ -13,7 +13,7 @@ const mockApi = (() => {
     ? 'You approved them last time, but the campaign filled before their turn.'
     : `You've done ${1 + (i % 3)} campaign${i % 3 ? 's' : ''} together and loved working with them.`;
 
-  // ---------- New creators: 57 hand-selected profiles ----------
+  // ---------- New creators: 64 hand-selected (MASHUP: pool 82) profiles ----------
   const newNames = ['Jordan Blake', 'Eva Thompson', 'Lena Ortiz', 'Priya Shah', 'Mia Laurent', 'Hannah Kim', 'Camila Reyes',
     'Grace Okafor', 'Ella Novak', 'Ruby Castillo', 'Ivy Mitchell', 'Naomi Brooks', 'Sienna Hart', 'Layla Haddad',
     'Aria Bennett', 'Jade Moreno', 'Leah Fischer', 'Tessa Ward', 'Nina Alvarez', 'Clara Dubois', 'Maya Singh',
@@ -22,7 +22,7 @@ const mockApi = (() => {
     'Kira Petrova', 'Lila Ahmed', 'Mila Kowalski', 'Nadia Farah', 'Opal Jensen', 'Quinn Harper', 'Rosa Delgado',
     'Sasha Ivanova', 'Thea Morgan', 'Uma Patel', 'Vera Lindqvist', 'Wren Callahan', 'Xena Park', 'Yara Haddad',
     'Zara Malik', 'Alba Serrano', 'Bea Lawson', 'Cora Whitfield', 'Dina Mansour', 'Elise Moreau', 'Fiona Byrne',
-    'Gemma Lowe'];
+    'Gemma Lowe', 'Hana Sato', 'Ines Duarte', 'Juno Price', 'Kaia Brennan', 'Lucia Marin', 'Maren Holt', 'Nell Ashby'];
   // Placeholder faces until real ones are added; the first four match the collapsed bar's avatar stack
   const faces = ['new-0', 'new-1', 'new-2', 'new-3', 'jordan', 'avatar-0', 'avatar-2', 'avatar-3', 'avatar-4',
     'avatar-5', 'avatar-6', 'avatar-7', 'avatar-8', 'avatar-9', 'approved-1', 'approved-2', 'approved-3', 'avatar-1'];

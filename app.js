@@ -268,7 +268,7 @@ const modal = $('modal-v1');
 // no threshold, no "at least X", no acceptance rate on screen.
 // MASHUP (Julia, Dec 3): Julia's grey 3x info box + Amine's footer status, Restore and yellow tone.
 // The minimum IS shown here: approve at least 3x the spots (about 1 in 3 creators says yes).
-const SPOTS = +(new URLSearchParams(location.search).get('spots')) || 22;
+const SPOTS = +(new URLSearchParams(location.search).get('spots')) || 25;
 const PER_SPOT = 3;
 const GOAL = SPOTS * PER_SPOT;
 const ACCEPT_RATE = 1 / PER_SPOT;
@@ -791,7 +791,7 @@ document.querySelectorAll('.kept-step').forEach(b => b.addEventListener('click',
 // Pool: 75 (normal) or 50 (we found too few: sourcing shortfall). Reloads with ?pool=50.
 function setPool(val) {
   const url = new URL(location.href);
-  if (val === '75') url.searchParams.delete('pool'); else url.searchParams.set('pool', val);
+  if (val === '82') url.searchParams.delete('pool'); else url.searchParams.set('pool', val);
   location.href = url.toString();
 }
 setProto('pool', String(api.groups().reduce((n, g) => n + g.creators.length, 0)));
