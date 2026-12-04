@@ -310,9 +310,9 @@ const OUTLOOK = {
     short: 'Quickest momentum and best buffer against declines' }),
   // Some creators removed, still enough to fill (Figma 16267:78269)
   slower: () => ({ tone: 'warn', icon: 'hourglass', img: 'assets/outlook-hourglass.png',
-    title: 'Fewer backups if someone says no',
+    title: 'Still enough to fill your spots',
     body: 'Removing creators means fewer early yeses and fewer backups if someone drops out.',
-    short: 'Fewer early yeses and fewer backups' }),
+    short: 'Fewer backups if some creators say no' }),
   under: o => ({ tone: 'warn', icon: 'alert', strong: true,
     title: `${plural(GOAL - o.kept, 'creator', 'creators')} under the minimum`,
     short: `Approve at least ${GOAL} to fill your ${o.spots} spots` }),
