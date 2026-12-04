@@ -68,8 +68,7 @@ const cardHtml = c => `
 const rowHtml = c => `
   <div class="r-who">
     <div class="r-av"><span><img src="assets/${c.avatar}.jpg" alt=""></span></div>
-    <p class="r-text"><span class="r-name">${c.name}</span><span class="r-tag">Not a Fit</span><span class="r-chip">Not a Fit</span>${
-      c.feedback ? '<span class="r-sent">Feedback sent</span>' : '<button class="r-why" data-act="why">Tell us why?</button>'}</p>
+    <p class="r-text"><span class="r-name">${c.name}</span><span class="r-tag">Not a Fit</span><span class="r-chip">Not a Fit</span></p>
   </div>
   <button class="r-undo" data-act="undo">Undo</button>`;
 
@@ -442,8 +441,7 @@ document.querySelectorAll('.groups').forEach(list => list.addEventListener('clic
     });
   } else if (act === 'notfit') {
     // V1 can skip the popup: the card collapses right away and "Tell us why?" asks later
-    if (item.closest('.modal.v1') && notFitMode === 'inline') setNotFit(id, true);
-    else openFit(id);   // ask why first (optional), then collapse
+    setNotFit(id, true);   // MASHUP: no feedback popup, the card collapses right away (as before)
   } else if (act === 'why') {
     openFit(id, true);   // already Not a fit: the popup only collects the reason
   } else {
@@ -802,6 +800,6 @@ document.querySelectorAll('.ver-sub-opt').forEach(b => b.addEventListener('click
   const group = b.closest('.ver-sub-seg').dataset.group;
   ({ pool: setPool, notfit: setNotFitMode })[group](b.dataset.val);
 }));
-setNotFitMode(stored('notfit', 'popup'));
+setNotFitMode('inline');   // MASHUP: always inline, no "Tell us why" popup
 
 setOpen(true);
