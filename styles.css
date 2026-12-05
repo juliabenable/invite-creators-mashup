@@ -659,7 +659,7 @@ img { display: block; max-width: none; }
 .tb-li.gb[data-kind="under"] .tb-dia { background: #c2610c; }
 
 /* Dec 4, Tony: Katie pops up like a live chat after the 3rd Not a fit */
-.kc { position: absolute; right: 24px; bottom: 100px; z-index: 40; width: 330px; padding: 16px; background: #fff;
+.kc { position: fixed; right: 24px; bottom: 24px; z-index: 140; width: 330px; padding: 16px; background: #fff;
   border: 1px solid #e6e6ea; border-radius: 16px; box-shadow: 0 12px 32px rgba(28, 28, 28, .14), 0 2px 6px rgba(28, 28, 28, .06);
   opacity: 0; transform: translateY(12px); transition: opacity .2s, transform .2s; }
 .kc.on { opacity: 1; transform: none; }

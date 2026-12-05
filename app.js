@@ -893,14 +893,22 @@ kc.innerHTML = `
   <p class="kc-msg">Hi! I see a few of these creators aren't a fit. Anything we should know? I'll use it to tune your matches.</p>
   <form class="kc-form"><input class="kc-in" name="msg" maxlength="400" autocomplete="off" placeholder="Write a note to Katie"><button class="kc-send" type="submit">Send</button></form>
   <p class="kc-done" hidden>Thanks! I'll reply here and by email.</p>`;
-document.querySelector('.modal').appendChild(kc);
+document.body.appendChild(kc);   // bottom-right of the screen, like a live chat (outside the modal)
 function countNotFit() {
   notFitClicks++;
   if (!CHAT_AFTER || chatShown || notFitClicks < CHAT_AFTER) return;
   chatShown = true;
   kc.hidden = false;
+  placeChat();
   requestAnimationFrame(() => kc.classList.add('on'));
 }
+// Far right of the screen; lifted just above the modal's footer when it would cover the Approve button
+function placeChat() {
+  const foot = document.querySelector('.modal .m-foot').getBoundingClientRect();
+  const left = innerWidth - 24 - kc.offsetWidth;
+  kc.style.bottom = left < foot.right ? `${Math.max(24, innerHeight - foot.top + 12)}px` : '24px';
+}
+addEventListener('resize', () => { if (!kc.hidden) placeChat(); });
 function hideChat() { kc.classList.remove('on'); setTimeout(() => { kc.hidden = true; }, 200); }
 kc.querySelector('.kc-x').addEventListener('click', hideChat);
 kc.querySelector('.kc-form').addEventListener('submit', e => {
