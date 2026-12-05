@@ -640,3 +640,41 @@ img { display: block; max-width: none; }
 .proto-bar { flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 32px); }
 .ver-sub-seg[data-group="first"] .ver-sub-opt { width: 56px; }
 .ver-sub-seg[data-group="x"] .ver-sub-opt, .ver-sub-seg[data-group="copy"] .ver-sub-opt, .ver-sub-seg[data-group="pool"] .ver-sub-opt { width: 40px; }
+
+/* Dec 4, Tony: one top block (headline + goal + how-to as bullets with purple diamonds) */
+.modal.top-block .m-intro { display: none; }
+.modal.top-block .outlook { margin: 0 0 -16px; }
+.tb { background: #fff; border: 1px solid #ececf0; border-radius: 16px; padding: 20px 24px; }
+.tb-head { font-size: 18px; font-weight: 600; letter-spacing: 0.07px; color: #1c1c1c; margin-bottom: 12px; }
+.tb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tb-li { display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 6px 10px; margin: 0 -10px; border-radius: 10px; }
+.tb-li p { flex: 1; font-size: 14px; line-height: 20px; color: #555; }
+.tb-li b { font-weight: 600; color: #1c1c1c; }
+.tb-dia { flex: none; width: 8px; height: 8px; margin: 0 2px; background: #7a5cfa; border-radius: 1.5px; transform: rotate(45deg); }
+.tb-li.gb { background: #f4f1ff; border: 0; min-height: 40px; }
+.tb-li.gb p { color: #3f3566; }
+.tb-li.gb .ol-restore { margin-left: auto; }
+.tb-li.gb[data-kind="under"] { background: #fff4e8; }
+.tb-li.gb[data-kind="under"] p, .tb-li.gb[data-kind="under"] b { color: #7a4310; }
+.tb-li.gb[data-kind="under"] .tb-dia { background: #c2610c; }
+
+/* Dec 4, Tony: Katie pops up like a live chat after the 3rd Not a fit */
+.kc { position: absolute; right: 24px; bottom: 100px; z-index: 40; width: 330px; padding: 16px; background: #fff;
+  border: 1px solid #e6e6ea; border-radius: 16px; box-shadow: 0 12px 32px rgba(28, 28, 28, .14), 0 2px 6px rgba(28, 28, 28, .06);
+  opacity: 0; transform: translateY(12px); transition: opacity .2s, transform .2s; }
+.kc.on { opacity: 1; transform: none; }
+.kc-x { position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; background: none; border-radius: 6px; cursor: pointer; opacity: .6; }
+.kc-x:hover { background: #f2f2f4; opacity: 1; }
+.kc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.kc-ava { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.kc-name { font-size: 14px; font-weight: 600; color: #1c1c1c; }
+.kc-sub { font-size: 12px; color: #8a8a8a; display: flex; align-items: center; gap: 5px; }
+.kc-sub::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #0c9a49; }
+.kc-msg { font-size: 14px; line-height: 20px; color: #333; background: #f4f4f6; border-radius: 4px 14px 14px 14px; padding: 10px 12px; }
+.kc-me { font-size: 14px; line-height: 20px; color: #fff; background: #7a5cfa; border-radius: 14px 4px 14px 14px; padding: 10px 12px; margin: 8px 0 0 40px; }
+.kc-form { display: flex; gap: 8px; margin-top: 12px; }
+.kc-in { flex: 1; height: 36px; padding: 0 12px; font: inherit; font-size: 14px; border: 1px solid #e0e0e4; border-radius: 18px; outline: none; }
+.kc-in:focus { border-color: #7a5cfa; box-shadow: 0 0 0 3px rgba(122, 92, 250, .15); }
+.kc-send { height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: #7a5cfa; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.kc-done { font-size: 12px; color: #0c9a49; margin-top: 8px; }
+.ver-sub-seg[data-group="top"] .ver-sub-opt, .ver-sub-seg[data-group="chat"] .ver-sub-opt { width: 56px; }

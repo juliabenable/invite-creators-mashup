@@ -279,7 +279,13 @@ const GOAL = Math.ceil(SPOTS * PER_SPOT);
 const ACCEPT_RATE = 1 / 3;                      // market stat used in copy: about 1 in 3 creators says yes
 const FIRST = Q.get('first') === '1';           // brand's first campaign
 const PCT = Math.round(100 / PER_SPOT);          // accept rate implied by the multiplier: 3x -> 33%, 2.5x -> 40%, 4x -> 25%
-const COPY = Q.get('copy') || 'a';              // a | b | c | d: copy versions for the goal box
+const COPY = Q.get('copy') || 'a';
+const TOP = Q.get('top') || 'block';            // block = one top block with bullets (Tony, Dec 4) | split = headline + separate box
+const CHAT_AFTER = Q.has('chat') ? +Q.get('chat') : 3;   // Katie's message pops up after this many Not a fit (0 = off)
+// Tony, Dec 4: never "no rule" on a small pool. If we found fewer than the multiplier asks for,
+// the minimum is as high as possible while still letting them remove about 10%.
+const REJECT_ROOM = 0.1;
+const goalFor = pool => pool >= GOAL ? GOAL : Math.max(1, Math.floor(pool * (1 - REJECT_ROOM)));              // a | b | c | d: copy versions for the goal box
 
 // Icons are from Remix Icon (remixicon.com): hourglass-fill, error-warning-fill, search-line.
 // They're placeholders in the icon tile for states that don't have their own art yet
@@ -296,11 +302,10 @@ const icon = (name, size) => `<svg viewBox="0 0 24 24" width="${size}" height="$
 function outlookState(pool, kept, spots = SPOTS, rate = ACCEPT_RATE) {
   const expected = kept * rate;
   const removed = pool - kept;
-  const shortfall = pool < GOAL;   // we found fewer than the multiplier asks for: no minimum, just "as many as you can"
-  const state = shortfall ? (removed === 0 ? 'sourcing-best' : 'sourcing-reduced')
-    : removed === 0 ? 'best' : kept >= GOAL ? 'slower' : 'under';
+  const goal = goalFor(pool);       // small pool: 90% of what we found (Tony's fallback), else spots x multiplier
+  const state = removed === 0 ? 'best' : kept >= goal ? 'slower' : 'under';
   return {
-    state, pool, kept, spots, removed,
+    state, pool, kept, spots, removed, goal, small: pool < GOAL,
     filled: Math.floor(expected),
     bar: pool ? (kept / pool) * 100 : 0,   // share of the creators we found that are still kept
   };
@@ -320,8 +325,8 @@ const OUTLOOK = {
     title: "You're set to fill your spots",
     short: 'The more you approve, the faster they fill' }),
   under: o => ({ tone: 'warn', icon: 'alert', strong: true,
-    title: `Approve ${plural(GOAL - o.kept, 'more creator', 'more creators')}`,
-    short: `You need at least ${GOAL} to fill your ${o.spots} spots` }),
+    title: `Approve ${plural(o.goal - o.kept, 'more creator', 'more creators')}`,
+    short: `You need at least ${o.goal} to fill your ${o.spots} spots` }),
   'at-risk': () => ({ tone: 'danger', icon: 'alert', img: 'assets/outlook-alert.png',
     title: 'Some spots may stay empty',
     body: 'Not every creator says yes, and some drop out after accepting. Removing more now can leave spots unfilled.',
@@ -339,12 +344,29 @@ const OUTLOOK = {
 const WHY = 'Not every creator says yes, and some drop out after accepting.';
 const restoreBtn = `<button class="ol-restore" data-ol="restore"><span></span></button>`;
 const outlookEl = document.querySelector('.outlook');
-outlookEl.innerHTML = `
+if (TOP === 'block') {
+  // Tony, Dec 4: "Great news", the goal and the how-to read as ONE block with key bullets (purple diamonds)
+  document.querySelector('.modal').classList.add('top-block');
+  const bullets = FIRST
+    ? `<li class="tb-li"><i class="tb-dia"></i><p>It's your first campaign, so when someone isn't a fit, <b>tell us why</b>. It teaches us your taste.</p></li>
+       <li class="tb-li"><i class="tb-dia"></i><p>Prioritize who gets invited first.</p></li>`
+    : `<li class="tb-li"><i class="tb-dia"></i><p>Remove anyone who isn't a fit, or prioritize who gets invited first.</p></li>`;
+  outlookEl.innerHTML = `
+    <div class="tb">
+      <p class="tb-head">Great news, we've selected <span class="js-total">82</span> creators for your campaign.</p>
+      <ul class="tb-list">
+        <li class="tb-li gb"><i class="tb-dia" data-gb="icon"></i><p class="gb-text" data-gb="text"></p>${restoreBtn}</li>
+        ${bullets}
+      </ul>
+    </div>`;
+} else {
+  outlookEl.innerHTML = `
   <div class="gb">
     <span class="gb-ico" data-gb="icon"></span>
     <p class="gb-text" data-gb="text"></p>
     ${restoreBtn}
   </div>`;
+}
 const GB_ICONS = {
   info: '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="9.25" y="8.5" width="1.5" height="5.5" rx=".75" fill="currentColor"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>',
   warn: '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M8.7 3.2a1.5 1.5 0 0 1 2.6 0l6.3 11.1A1.5 1.5 0 0 1 16.3 16.5H3.7a1.5 1.5 0 0 1-1.3-2.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><rect x="9.25" y="7.25" width="1.5" height="4.75" rx=".75" fill="currentColor"/><circle cx="10" cy="14" r="1" fill="currentColor"/></svg>',
@@ -353,16 +375,15 @@ function renderBox(o) {
   const box = outlookEl.querySelector('.gb');
   const kind = o.state === 'under' ? 'under' : 'calm';   // removing is fine at or above the goal, and never forced on a small pool
   box.dataset.kind = kind;
-  box.querySelector('[data-gb="icon"]').innerHTML = GB_ICONS[kind === 'calm' ? 'info' : 'warn'];
-  const goal = `Approve at least <b>${GOAL} creators</b> to fill your ${o.spots} spots.`;
+  if (TOP !== 'block') box.querySelector('[data-gb="icon"]').innerHTML = GB_ICONS[kind === 'calm' ? 'info' : 'warn'];
+  const goal = `Approve at least <b>${o.goal} creators</b> to fill your ${o.spots} spots.`;
   const tail = { a: ' The more you approve, the faster they fill.',
                  b: ' Typically about 1 in 3 creators says yes.',
                  c: ' Extra yeses roll over to your next campaign, so less work later.',
                  d: ` Typically only ${PCT}% of creators accept.` }[COPY] || '';
   let text;
-  if (o.state.startsWith('sourcing')) text = `Approve as many as you can to fill your ${o.spots} spots. ` + (COPY === 'd' ? `Typically only ${PCT}% of creators accept.` : 'Typically about 1 in 3 creators says yes.');
-  else if (kind === 'calm') text = o.removed ? goal : goal + tail;   // shorter once Restore shows
-  else text = `Approve <b>${plural(GOAL - o.kept, 'more creator', 'more creators')}</b> to fill your ${o.spots} spots. You need at least ${GOAL}.`;
+  if (kind === 'calm') text = o.removed ? goal : goal + tail;   // shorter once Restore shows
+  else text = `Approve <b>${plural(o.goal - o.kept, 'more creator', 'more creators')}</b> to fill your ${o.spots} spots. You need at least ${o.goal}.`;
   box.querySelector('[data-gb="text"]').innerHTML = text;
 }
 // Footer status: takes over once the card has scrolled out of view
@@ -450,7 +471,7 @@ document.querySelectorAll('.groups').forEach(list => list.addEventListener('clic
   } else if (act === 'notfit') {
     // V1 can skip the popup: the card collapses right away and "Tell us why?" asks later
     if (FIRST) openFit(id);   // first campaign: a reason is required (Katie: "a good friction spot")
-    else setNotFit(id, true);   // later campaigns: card collapses right away, feedback optional on the row
+    else { setNotFit(id, true); countNotFit(); }   // later campaigns: card collapses right away, feedback optional on the row
   } else if (act === 'why') {
     openFit(id, true);   // already Not a fit: the popup only collects the reason
   } else {
@@ -505,6 +526,7 @@ $('viewList').addEventListener('click', () => setOpen(true));
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (e.target.closest && e.target.closest('.r-fb')) { e.target.blur(); return; }   // Esc in inline feedback just leaves the field
+  if (kc && !kc.hidden) { hideChat(); return; }   // Esc in inline feedback just leaves the field
   if (fitOpen()) closeFit();
   else if (summaryOpen()) closeSummary();
   else setOpen(false);
@@ -809,12 +831,12 @@ setProto('pool', String(api.groups().reduce((n, g) => n + g.creators.length, 0))
 
 document.querySelectorAll('.ver-sub-opt').forEach(b => b.addEventListener('click', () => {
   const group = b.closest('.ver-sub-seg').dataset.group;
-  if (['first', 'x', 'copy'].includes(group)) return setParam(group, b.dataset.val);
+  if (['first', 'x', 'copy', 'top', 'chat'].includes(group)) return setParam(group, b.dataset.val);
   ({ pool: setPool, notfit: setNotFitMode })[group](b.dataset.val);
 }));
 function setParam(k, v) {
   const url = new URL(location.href);
-  const dflt = { first: '0', x: '3', copy: 'a' }[k];
+  const dflt = { first: '0', x: '3', copy: 'a', top: 'block', chat: '3' }[k];
   if (v === dflt) url.searchParams.delete(k); else url.searchParams.set(k, v);
   location.href = url.toString();
 }
@@ -824,7 +846,7 @@ const markSeg = (group, val) => {
   seg.style.setProperty('--i', Math.max(0, opts.findIndex(b => b.dataset.val === val)));
   opts.forEach(b => b.setAttribute('aria-checked', b.dataset.val === val));
 };
-markSeg('first', FIRST ? '1' : '0'); markSeg('x', String(PER_SPOT)); markSeg('copy', COPY);
+markSeg('first', FIRST ? '1' : '0'); markSeg('x', String(PER_SPOT)); markSeg('copy', COPY); markSeg('top', TOP); markSeg('chat', CHAT_AFTER ? '3' : '0');
 setNotFitMode('inline');   // MASHUP: always inline, no "Tell us why" popup
 
 setOpen(true);
@@ -846,13 +868,49 @@ document.addEventListener('submit', e => {
 });
 
 // First campaign only: banner over the goal box, and the Not a fit popup asks for a required reason
-if (FIRST) {
+if (FIRST && TOP !== 'block') {
   const fc = document.createElement('div');
   fc.className = 'fc-banner';
   fc.innerHTML = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 2.5l1.8 4.6 4.7 1.9-4.7 1.9L10 15.5l-1.8-4.6L3.5 9l4.7-1.9z" fill="currentColor"/></svg>
     <p><b>Your first campaign.</b> Approve as many as you can, and tell us why when someone isn't a fit.</p>`;
   outlookEl.before(fc);
+}
+if (FIRST) {
   fitDlg.querySelector('.fit-title').textContent = "Why isn't this creator a fit?";
   fitDlg.querySelector('.fit-sub').textContent = "Required for your first campaign. It's how we learn which creators you like.";
   fitSend.textContent = 'Mark as not a fit';
 }
+
+// Tony, Dec 4: after the 3rd Not a fit, Katie's face pops up like a live chat and asks what's off.
+// Her message also pings her in Slack (backend, not shown here). Repeat campaigns only: the first campaign already asks why on each one.
+let notFitClicks = 0, chatShown = false;
+const kc = document.createElement('div');
+kc.className = 'kc'; kc.hidden = true;
+kc.setAttribute('role', 'dialog'); kc.setAttribute('aria-label', 'Message from Katie');
+kc.innerHTML = `
+  <button class="kc-x" type="button" aria-label="Close"><img src="assets/close-16.svg" alt="" width="12" height="12"></button>
+  <div class="kc-head"><img class="kc-ava" src="assets/katie-44.png" alt=""><div><p class="kc-name">Katie from Benable</p><p class="kc-sub">Usually replies in a few hours</p></div></div>
+  <p class="kc-msg">Hi! I see a few of these creators aren't a fit. Anything we should know? I'll use it to tune your matches.</p>
+  <form class="kc-form"><input class="kc-in" name="msg" maxlength="400" autocomplete="off" placeholder="Write a note to Katie"><button class="kc-send" type="submit">Send</button></form>
+  <p class="kc-done" hidden>Thanks! I'll reply here and by email.</p>`;
+document.querySelector('.modal').appendChild(kc);
+function countNotFit() {
+  notFitClicks++;
+  if (!CHAT_AFTER || chatShown || notFitClicks < CHAT_AFTER) return;
+  chatShown = true;
+  kc.hidden = false;
+  requestAnimationFrame(() => kc.classList.add('on'));
+}
+function hideChat() { kc.classList.remove('on'); setTimeout(() => { kc.hidden = true; }, 200); }
+kc.querySelector('.kc-x').addEventListener('click', hideChat);
+kc.querySelector('.kc-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = e.target.msg.value.trim();
+  if (!v) return;
+  // In the product: saved on the campaign and sent to Katie in Slack
+  e.target.hidden = true;
+  kc.querySelector('.kc-msg').insertAdjacentHTML('afterend', `<p class="kc-me"></p>`);
+  kc.querySelector('.kc-me').textContent = v;
+  kc.querySelector('.kc-done').hidden = false;
+  setTimeout(hideChat, 3500);
+});
