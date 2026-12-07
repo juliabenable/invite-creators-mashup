@@ -280,7 +280,7 @@ const ACCEPT_RATE = 1 / 3;                      // market stat used in copy: abo
 const FIRST = Q.get('first') === '1';           // brand's first campaign
 const PCT = Math.round(100 / PER_SPOT);          // accept rate implied by the multiplier: 3x -> 33%, 2.5x -> 40%, 4x -> 25%
 const COPY = Q.get('copy') || 'a';
-const TOP = Q.get('top') || 'block';            // block = one top block with bullets (Tony, Dec 4) | split = headline + separate box
+const TOP = Q.get('top') || 'tony';             // tony = Tony's copy + design (Dec 7, default) | block = top block with goal bullet (Dec 4) | split = headline + separate box
 const CHAT_AFTER = Q.has('chat') ? +Q.get('chat') : 3;   // Katie's message pops up after this many Not a fit (0 = off)
 // Tony, Dec 4: never "no rule" on a small pool. If we found fewer than the multiplier asks for,
 // the minimum is as high as possible while still letting them remove about 10%.
@@ -292,6 +292,7 @@ const goalFor = pool => pool >= GOAL ? GOAL : Math.max(1, Math.floor(pool * (1 -
 const ICONS = {
   bolt: 'M13 10H20L11 23V14H4L13 1V10Z',
   hourglass: 'M6 4H4V2H20V4H18V6C18 7.61543 17.1838 8.91468 16.1561 9.97667C15.4532 10.703 14.598 11.372 13.7309 12C14.598 12.628 15.4532 13.297 16.1561 14.0233C17.1838 15.0853 18 16.3846 18 18V20H20V22H4V20H6V18C6 16.3846 6.81616 15.0853 7.8439 14.0233C8.54682 13.297 9.40202 12.628 10.2691 12C9.40202 11.372 8.54682 10.703 7.8439 9.97667C6.81616 8.91468 6 7.61543 6 6V4ZM8 4V6C8 6.68514 8.26026 7.33499 8.77131 8H15.2287C15.7397 7.33499 16 6.68514 16 6V4H8ZM12 13.2219C10.9548 13.9602 10.008 14.663 9.2811 15.4142C9.09008 15.6116 8.92007 15.8064 8.77131 16H15.2287C15.0799 15.8064 14.9099 15.6116 14.7189 15.4142C13.992 14.663 13.0452 13.9602 12 13.2219Z',
+  checkFill: 'M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM11.0026 16L18.0737 8.92893L16.6595 7.51472L11.0026 13.1716L8.17421 10.3431L6.75999 11.7574L11.0026 16Z',
   alert: 'M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM11 15V17H13V15H11ZM11 7V13H13V7H11Z',
   search: 'M18.031 16.6168L22.3137 20.8995L20.8995 22.3137L16.6168 18.031C15.0769 19.263 13.124 20 11 20C6.032 20 2 15.968 2 11C2 6.032 6.032 2 11 2C15.968 2 20 6.032 20 11C20 13.124 19.263 15.0769 18.031 16.6168ZM16.0247 15.8748C17.2475 14.6146 18 12.8956 18 11C18 7.1325 14.8675 4 11 4C7.1325 4 4 7.1325 4 11C4 14.8675 7.1325 18 11 18C12.8956 18 14.6146 17.2475 15.8748 16.0247L16.0247 15.8748Z',
 };
@@ -344,7 +345,20 @@ const OUTLOOK = {
 const WHY = 'Not every creator says yes, and some drop out after accepting.';
 const restoreBtn = `<button class="ol-restore" data-ol="restore"><span></span></button>`;
 const outlookEl = document.querySelector('.outlook');
-if (TOP === 'block') {
+if (TOP === 'tony') {
+  // Tony, Dec 7: the top block only explains (no live goal); the footer carries the status at all times
+  document.querySelector('.modal').classList.add('top-block', 'top-tony');
+  outlookEl.innerHTML = `
+    <div class="tb">
+      <p class="tb-head">Great news, we found <span class="js-total">82</span> creators to invite for your <span class="js-spots">25</span> spots!</p>
+      <p class="tb-sub"></p>
+      <hr class="tb-rule">
+      <ul class="tb-list">
+        <li class="tb-li"><i class="tb-dia"></i><p>Prioritize your favorites and we'll invite them first.</p></li>
+        <li class="tb-li"><i class="tb-dia"></i><p>${FIRST ? "If someone's clearly not a fit, remove them and tell us why, so we can learn what you like." : "If someone's clearly not a fit, remove them."}</p></li>
+      </ul>
+    </div>`;
+} else if (TOP === 'block') {
   // Tony, Dec 4: "Great news", the goal and the how-to read as ONE block with key bullets (purple diamonds)
   document.querySelector('.modal').classList.add('top-block');
   const bullets = FIRST
@@ -372,6 +386,12 @@ const GB_ICONS = {
   warn: '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M8.7 3.2a1.5 1.5 0 0 1 2.6 0l6.3 11.1A1.5 1.5 0 0 1 16.3 16.5H3.7a1.5 1.5 0 0 1-1.3-2.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><rect x="9.25" y="7.25" width="1.5" height="4.75" rx=".75" fill="currentColor"/><circle cx="10" cy="14" r="1" fill="currentColor"/></svg>',
 };
 function renderBox(o) {
+  if (TOP === 'tony') {
+    outlookEl.querySelector('.tb-sub').textContent = o.small
+      ? `Not every creator says yes, so we recommend approving all ${o.pool}.`
+      : `About 1 in 3 creators says yes, so we recommend approving all ${o.pool} (we stop inviting once ${o.spots} say yes).`;
+    return;
+  }
   const box = outlookEl.querySelector('.gb');
   const kind = o.state === 'under' ? 'under' : 'calm';   // removing is fine at or above the goal, and never forced on a small pool
   box.dataset.kind = kind;
@@ -390,8 +410,19 @@ function renderBox(o) {
 const footStatus = document.querySelector('.fo');
 footStatus.innerHTML = `<span class="fo-ico" data-ol="icon"></span><div class="fo-text"><p class="ol-title" data-ol="title"></p><p class="fo-sub"><span data-ol="short"></span>${restoreBtn}</p></div>`;
 
+// Tony, Dec 7: green at or above the minimum, orange just under it, red well under it (below 80% of the minimum)
+function tonyStatus(o) {
+  const why = o.small ? 'Not every creator says yes' : 'About 1 in 3 creators says yes';
+  if (o.kept >= o.goal) return o.small
+    ? { tone: 'good', icon: 'checkFill', title: `Approve as many as you can to fill all ${o.spots} spots`, short: 'Not every creator says yes, so every approval helps.' }
+    : { tone: 'good', icon: 'checkFill', title: `You're on track to fill all ${o.spots} spots`, short: 'The more you approve, the faster they fill.' };
+  const red = o.kept < o.goal * 0.8;
+  return { tone: red ? 'danger' : 'warn', icon: 'alert',
+    title: red ? `You probably won't fill all ${o.spots} spots` : `You might not fill all ${o.spots} spots`,
+    short: `${why}, so we recommend approving at least ${o.goal}.` };
+}
 function renderOutlook(o) {
-  const c = OUTLOOK[o.state](o);
+  const c = TOP === 'tony' ? tonyStatus(o) : OUTLOOK[o.state](o);
   const fields = { title: c.title, body: c.body, short: c.short };
   renderBox(o);
   modal.dataset.olTone = c.tone;
@@ -420,7 +451,7 @@ mBody.addEventListener('scroll', dockCheck, { passive: true });
 
 const renderCount = () => {
   const n = api.approvedCount();
-  document.querySelectorAll('.js-cta').forEach(el => { el.textContent = `Approve ${plural(n, 'creator', 'creators')}`; });
+  document.querySelectorAll('.js-cta').forEach(el => { el.textContent = TOP === 'tony' && n === totalCreators && n > 1 ? `Approve all ${n} creators` : `Approve ${plural(n, 'creator', 'creators')}`; });
   // Group counts follow who's still kept (grey, like the rest of the heading)
   document.querySelectorAll('.modal .group').forEach(sec => {
     const g = api.groups().find(x => x.id === sec.dataset.id);
@@ -836,7 +867,7 @@ document.querySelectorAll('.ver-sub-opt').forEach(b => b.addEventListener('click
 }));
 function setParam(k, v) {
   const url = new URL(location.href);
-  const dflt = { first: '0', x: '3', copy: 'a', top: 'block', chat: '3' }[k];
+  const dflt = { first: '0', x: '3', copy: 'a', top: 'tony', chat: '3' }[k];
   if (v === dflt) url.searchParams.delete(k); else url.searchParams.set(k, v);
   location.href = url.toString();
 }
@@ -868,7 +899,7 @@ document.addEventListener('submit', e => {
 });
 
 // First campaign only: banner over the goal box, and the Not a fit popup asks for a required reason
-if (FIRST && TOP !== 'block') {
+if (FIRST && TOP === 'split') {
   const fc = document.createElement('div');
   fc.className = 'fc-banner';
   fc.innerHTML = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 2.5l1.8 4.6 4.7 1.9-4.7 1.9L10 15.5l-1.8-4.6L3.5 9l4.7-1.9z" fill="currentColor"/></svg>

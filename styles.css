@@ -678,3 +678,18 @@ img { display: block; max-width: none; }
 .kc-send { height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: #7a5cfa; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .kc-done { font-size: 12px; color: #0c9a49; margin-top: 8px; }
 .ver-sub-seg[data-group="top"] .ver-sub-opt, .ver-sub-seg[data-group="chat"] .ver-sub-opt { width: 56px; }
+
+/* Dec 7, Tony's version: explain-only top block + always-on footer status */
+.tb-sub { font-size: 16px; line-height: 22px; color: #6f6f6f; margin: -4px 0 0; }
+.top-tony .tb-head { margin-bottom: 8px; }
+.tb-rule { border: 0; border-top: 1px solid #ececf0; margin: 16px 0 10px; }
+.top-tony .tb-li p { font-size: 15px; color: #333; }
+.modal.top-tony .fo { opacity: 1; visibility: visible; transform: translateY(-50%); transition: none; }
+.modal.top-tony .fo-line { opacity: 1; }
+.modal.top-tony .fo-line i { background: var(--tony-line); }
+.modal.top-tony { --tony-line: #7a5cfa; }
+.modal.top-tony[data-ol-tone="good"]   { --tony-line: #12a150; --ol-ink: #12a150; }
+.modal.top-tony[data-ol-tone="warn"]   { --tony-line: #d9730d; --ol-ink: #d9730d; }
+.modal.top-tony[data-ol-tone="danger"] { --tony-line: #e02424; --ol-ink: #e02424; }
+.modal.top-tony .fo .ol-title { color: #1c1c1c; }
+.ver-sub-seg[data-group="top"] .ver-sub-opt { width: 50px; }
