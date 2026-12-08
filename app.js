@@ -277,11 +277,13 @@ const SPOTS = +Q.get('spots') || 25;
 const PER_SPOT = +Q.get('x') || 3;              // admin multiplier per brand
 const GOAL = Math.ceil(SPOTS * PER_SPOT);
 const ACCEPT_RATE = 1 / 3;                      // market stat used in copy: about 1 in 3 creators says yes
-const FIRST = Q.get('first') === '1';           // brand's first campaign
+const FIRST = Q.get('first') === '1';
+const FIRST_ASK_MAX = 10;   // first campaign: the big why popup only for the first 10 Not a fit
+let firstAsked = 0;           // brand's first campaign
 const PCT = Math.round(100 / PER_SPOT);          // accept rate implied by the multiplier: 3x -> 33%, 2.5x -> 40%, 4x -> 25%
 const COPY = Q.get('copy') || 'a';
 const TOP = Q.get('top') || 'tony';             // tony = Tony's copy + design (Dec 7, default) | block = top block with goal bullet (Dec 4) | split = headline + separate box
-const CHAT_AFTER = Q.has('chat') ? +Q.get('chat') : 3;   // Katie's message pops up after this many Not a fit (0 = off)
+const CHAT_AFTER = Q.has('chat') ? +Q.get('chat') : 0;   // Katie's message pops up after this many Not a fit (0 = off)
 // Tony, Dec 4: never "no rule" on a small pool. If we found fewer than the multiplier asks for,
 // the minimum is as high as possible while still letting them remove about 10%.
 const REJECT_ROOM = 0.1;
@@ -501,7 +503,8 @@ document.querySelectorAll('.groups').forEach(list => list.addEventListener('clic
     });
   } else if (act === 'notfit') {
     // V1 can skip the popup: the card collapses right away and "Tell us why?" asks later
-    if (FIRST) openFit(id);   // first campaign: a reason is required (Katie: "a good friction spot")
+    // first campaign: a reason is required for the first 10 (Katie: "a good friction spot"), then it works like later campaigns
+    if (FIRST && firstAsked < FIRST_ASK_MAX) openFit(id);
     else { setNotFit(id, true); countNotFit(); }   // later campaigns: card collapses right away, feedback optional on the row
   } else if (act === 'why') {
     openFit(id, true);   // already Not a fit: the popup only collects the reason
@@ -790,7 +793,8 @@ function closeFit(sent) {
   clearTimeout(fitCloseT);
   fitCloseT = setTimeout(() => { fit.hidden = true; }, 260);
   if (sent) api.notFitFeedback(id, fitInput.value.trim());
-  if (FIRST && !sent) return;   // first campaign: no reason, no Not a fit (Cancel keeps the creator)
+  if (FIRST && !sent) return;
+  if (FIRST && sent && !fitReasonOnly) firstAsked++;   // first campaign: no reason, no Not a fit (Cancel keeps the creator)
   if (!fitReasonOnly) setTimeout(() => setNotFit(id, true), 260);   // collapse the card once the popup is gone
   else if (sent) document.querySelectorAll(`.nc.row[data-id="${id}"] .r-why`)
     .forEach(b => { b.outerHTML = '<span class="r-sent">Feedback sent</span>'; });
@@ -867,7 +871,7 @@ document.querySelectorAll('.ver-sub-opt').forEach(b => b.addEventListener('click
 }));
 function setParam(k, v) {
   const url = new URL(location.href);
-  const dflt = { first: '0', x: '3', copy: 'a', top: 'tony', chat: '3' }[k];
+  const dflt = { first: '0', x: '3', copy: 'a', top: 'tony', chat: '0' }[k];
   if (v === dflt) url.searchParams.delete(k); else url.searchParams.set(k, v);
   location.href = url.toString();
 }
